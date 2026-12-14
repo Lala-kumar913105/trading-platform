@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = Field(default=60, alias="ACCESS_TOKEN_EXPIRE_MINUTES")
     cors_origins_raw: str = Field(default="http://localhost:3000", alias="CORS_ORIGINS")
     enable_real_trading: bool = Field(default=False, alias="ENABLE_REAL_TRADING")
+    encryption_key: str = Field(default="", alias="ENCRYPTION_KEY")
 
     @property
     def cors_origins(self) -> List[str]:
