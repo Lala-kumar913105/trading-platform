@@ -14,7 +14,9 @@ from sqlalchemy import (
     String,
     UniqueConstraint,
     Uuid,
+    JSON,
     func,
+    Index,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -38,6 +40,58 @@ class MartingaleTradeStatus(str, PyEnum):
     PARTIAL = "PARTIAL"
     FAILED = "FAILED"
     CANCELLED = "CANCELLED"
+
+
+class MartingaleConfiguration(Base):
+    """User-specific 20-level martingale configuration.
+
+    Stores the entry amounts for each level of the martingale recovery.
+    Amounts are in INR (Indian Rupees) by default.
+    """
+
+    __tablename__ = "martingale_configurations"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False, index=True
+    )
+    mode: Mapped[str] = mapped_column(String(20), default="PAPER", nullable=False)
+    symbol: Mapped[str] = mapped_column(String(30), nullable=False, default="BTCINR")
+    amount_type: Mapped[str] = mapped_column(
+        String(20), default="FIXED", nullable=False
+    )  # FIXED or PERCENTAGE
+
+    # 20 level amounts (in INR)
+    level_amounts: Mapped[list[Decimal]] = mapped_column(
+        JSON, nullable=False, default=lambda: [Decimal(str(100 * i)) if i > 0 else Decimal("100") for i in range(1, 21)]
+    )
+
+    # Profit target per level (in INR)
+    target_profit_per_level: Mapped[Decimal] = mapped_column(
+        Numeric(18, 2), default=Decimal("100.00"), nullable=False
+    )
+
+    # Fee rates
+    entry_fee_rate: Mapped[Decimal] = mapped_column(Numeric(10, 6), default=Decimal("0.001"), nullable=False)
+    exit_fee_rate: Mapped[Decimal] = mapped_column(Numeric(10, 6), default=Decimal("0.001"), nullable=False)
+    slippage_factor: Mapped[Decimal] = mapped_column(Numeric(10, 6), default=Decimal("0.0005"), nullable=False)
+    expected_return: Mapped[Decimal] = mapped_column(Numeric(10, 6), default=Decimal("0.01"), nullable=False)
+    stop_loss_pct: Mapped[Decimal] = mapped_column(Numeric(10, 6), default=Decimal("0.005"), nullable=False)
+
+    # Timestamp fields
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    user = relationship("User", back_populates="martingale_configs")
+
+    __table_args__ = (
+        UniqueConstraint("user_id", "mode", "symbol", name="uq_user_mode_symbol_config"),
+        Index("idx_martingale_config_user_mode", "user_id", "mode"),
+    )
 
 
 class MartingaleState(Base):
@@ -66,8 +120,8 @@ class MartingaleState(Base):
     cumulative_realized_loss: Mapped[Decimal] = mapped_column(
         Numeric(18, 2), default=Decimal("0.00"), nullable=False
     )
-    target_net_profit: Mapped[Decimal] = mapped_column(
-        Numeric(18, 2), default=Decimal("10.00"), nullable=False
+    target_profit_per_level: Mapped[Decimal] = mapped_column(
+        Numeric(18, 2), default=Decimal("100.00"), nullable=False
     )
     total_capital_allocated: Mapped[Decimal] = mapped_column(
         Numeric(18, 2), default=Decimal("0.00"), nullable=False
@@ -106,6 +160,12 @@ class MartingaleState(Base):
     )
     stop_loss_pct: Mapped[Decimal] = mapped_column(
         Numeric(10, 6), default=Decimal("0.005"), nullable=False
+    )
+
+    # Level amounts snapshot - captured when cycle starts
+    level_amounts: Mapped[list[Decimal]] = mapped_column(JSON, nullable=True)
+    total_allocation_snapshot: Mapped[Decimal] = mapped_column(
+        Numeric(18, 2), nullable=True
     )
 
     # Timestamps

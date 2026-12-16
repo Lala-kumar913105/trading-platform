@@ -115,7 +115,7 @@ class RecoveryManager:
             symbol=symbol,
             mode=mode,
             max_levels=max_levels,
-            target_net_profit=target_profit,
+            target_profit_per_level=target_profit,
             max_capital_limit=max_capital,
             entry_fee_rate=entry_fee_rate,
             exit_fee_rate=exit_fee_rate,
@@ -222,7 +222,7 @@ class RecoveryManager:
             raise MartingaleStateError(f"Cannot complete cycle in {state.status.value} state")
 
         # Verify the net profit covers losses + target
-        required = state.cumulative_realized_loss + state.target_net_profit
+        required = state.cumulative_realized_loss + state.target_profit_per_level
         if net_profit < required - Decimal("0.01"):  # Allow small rounding
             raise MartingaleStateError(
                 f"Net profit {net_profit} insufficient to cover required {required}"
@@ -258,7 +258,7 @@ class RecoveryManager:
             symbol=state.symbol,
             mode=state.mode,
             max_levels=state.max_levels,
-            target_profit=state.target_net_profit,
+            target_profit=state.target_profit_per_level,
             max_capital=state.max_capital_limit,
             entry_fee_rate=state.entry_fee_rate,
             exit_fee_rate=state.exit_fee_rate,

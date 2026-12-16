@@ -262,7 +262,7 @@ class TestConfigurationPreservation:
         )
         state = self.manager.start_cycle(state, Decimal("3000000"), Decimal("10000000"))
 
-        assert state.target_net_profit == custom_profit
+        assert state.target_profit_per_level == custom_profit
         assert state.entry_fee_rate == custom_fee
 
     def test_config_preserved_on_advance(self):
@@ -276,7 +276,7 @@ class TestConfigurationPreservation:
         state = self.manager.start_cycle(state, Decimal("3000000"), Decimal("10000000"))
         state, _ = self.manager.advance_level(state, Decimal("10"), Decimal("3000000"), Decimal("10000000"))
 
-        assert state.target_net_profit == custom_profit
+        assert state.target_profit_per_level == custom_profit
 
     def test_config_preserved_on_reset(self):
         """Test that config is preserved when resetting to IDLE."""
@@ -295,7 +295,7 @@ class TestConfigurationPreservation:
 
         new_state = self.manager.reset_to_idle(state)
 
-        assert new_state.target_net_profit == custom_profit
+        assert new_state.target_profit_per_level == custom_profit
         assert new_state.entry_fee_rate == custom_fee
         assert new_state.slippage_factor == custom_slippage
         assert new_state.mode == "PAPER"

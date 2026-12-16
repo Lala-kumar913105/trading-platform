@@ -8,8 +8,10 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import get_current_user
-from app.models.martingale import MartingaleState, MartingaleStatus, MartingaleTrade, MartingaleTradeStatus
+from app.models.martingale import MartingaleState, MartingaleStatus, MartingaleTrade, MartingaleTradeStatus, MartingaleConfiguration
 from app.models.user import User
+
+from datetime import datetime, timezone
 from app.models.paper_wallet import PaperWallet
 from app.schemas.martingale import (
     LevelPreview,
@@ -22,8 +24,15 @@ from app.schemas.martingale import (
     CycleControlRequest,
     PreviewRequest,
     MartingaleConfigSnapshot,
+    MartingaleConfigurationResponse,
+    MartingaleConfigurationUpdate,
+    MartingaleStateResponseV2,
+    ActiveCycleInfo,
+    StartCycleWithConfigRequest,
+    DEFAULT_20_LEVELS,
 )
 from app.services.martingale import MartingaleCalculator, CalculatorConfig, RecoveryManager
+from app.services.martingale.exceptions import MartingaleStateError, MartingaleCapitalError
 from app.services.market_data.base import _validate_ticker_price
 from app.services.market_data.aggregator import aggregate_market_data, AggregatorResult
 from app.services.market_data.wazirx import WazirxProvider
@@ -326,7 +335,7 @@ def advance_level(
         stop_loss_pct = Decimal("0.005")
 
     config = CalculatorConfig(
-        target_net_profit=state.target_net_profit,
+        target_net_profit=state.target_profit_per_level,
         entry_fee_rate=state.entry_fee_rate,
         exit_fee_rate=state.exit_fee_rate,
         slippage_factor=state.slippage_factor,

@@ -10,6 +10,7 @@ const navLinks = [
   { href: "/trade", label: "Trade" },
   { href: "/history", label: "History" },
   { href: "/settings/exchange", label: "Exchange" },
+  { href: "/settings/martingale", label: "Martingale" },
 ];
 
 export default function Navbar() {

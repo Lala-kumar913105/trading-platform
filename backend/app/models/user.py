@@ -20,3 +20,6 @@ class User(Base):
     exchange_account = relationship(
         "ExchangeAccount", back_populates="user", uselist=False, cascade="all, delete-orphan"
     )
+    martingale_configs = relationship(
+        "MartingaleConfiguration", back_populates="user", cascade="all, delete-orphan"
+    )
